@@ -1,30 +1,50 @@
+import * as NavigationBar from "expo-navigation-bar";
 import { Stack } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { SupabaseProvider } from "../context/SupabaseProvider";
-
+import { useCallback, useEffect, useState } from "react";
+import { View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SupabaseProvider, useSupabase } from "../context/SupabaseProvider";
 // Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [appIsReady, setAppIsReady] = useState(false);
 
+  return (
+    <SafeAreaProvider>
+      <SupabaseProvider>
+        <RootLayoutContent
+          setAppIsReady={setAppIsReady}
+          appIsReady={appIsReady}
+        />
+        {/* <Stack /> */}
+      </SupabaseProvider>
+    </SafeAreaProvider>
+  );
+}
+
+// This component is inside the SupabaseProvider context
+function RootLayoutContent({
+  setAppIsReady,
+  appIsReady,
+}: {
+  setAppIsReady: (ready: boolean) => void;
+  appIsReady: boolean;
+}) {
+  const { init } = useSupabase();
+
   useEffect(() => {
     async function prepare() {
       try {
-        // Pre-load fonts, make any API calls you need to do here
-        // If you need to load fonts, uncomment and use:
-        // import * as Font from "expo-font";
-        // await Font.loadAsync({
-        //   // Add your custom fonts here
-        // });
-        
-        // Artificially delay for one second to ensure splash screen is visible
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Initialize data from Supabase
+        await init();
+
+        // Artificially delay for one second to ensure splash screen is visible if needed
+        // await new Promise(resolve => setTimeout(resolve, 1000));
       } catch (e) {
-        console.warn(e);
+        console.warn("Initialization error:", e);
       } finally {
         // Tell the application to render
         setAppIsReady(true);
@@ -37,6 +57,7 @@ export default function RootLayout() {
   const onLayoutRootView = useCallback(async () => {
     if (appIsReady) {
       // This tells the splash screen to hide immediately
+      NavigationBar.setStyle("dark");
       await SplashScreen.hideAsync();
     }
   }, [appIsReady]);
@@ -46,11 +67,9 @@ export default function RootLayout() {
   }
 
   return (
-    <SupabaseProvider>
-      <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
-        <StatusBar style="auto" />
-        <Stack />
-      </View>
-    </SupabaseProvider>
+    <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
+      <Stack screenOptions={{ headerShown: false }} />
+      <StatusBar style="dark" />
+    </View>
   );
 }

@@ -1,171 +1,176 @@
-import { useState } from "react";
-import { Text, View, StyleSheet, TextInput, TouchableOpacity, Alert } from "react-native";
-import { useSupabase, supabase } from "../context/SupabaseProvider";
+import GameCard from "@/components/GameCard";
+import VariantsCard from "@/components/VariantsCard";
+import { useSupabase } from "@/context/SupabaseProvider";
+import { Games } from "@/types/types";
+import { Image } from "expo-image";
+import { StatusBar } from "expo-status-bar";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-export default function Index() {
-  const { session, loading } = useSupabase();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+export default function Home() {
+  const { games, settings, loading, variants } = useSupabase();
 
-  const handleSignIn = async () => {
-    if (!email || !password) {
-      Alert.alert("Error", "Please enter both email and password");
-      return;
+  const [selectedGame, setSelectedGame] = useState<Games | null>(null);
+
+  const gameVariants = useMemo(() => {
+    if (!selectedGame) return [];
+    return variants.filter((variant) => variant.gameId === selectedGame.id);
+  }, [selectedGame]);
+
+  useEffect(() => {
+    if (games.length > 0 && !selectedGame) {
+      setSelectedGame(games[0]);
     }
-
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) throw error;
-    } catch (error: any) {
-      Alert.alert("Error signing in", error.message);
-    }
-  };
-
-  const handleSignUp = async () => {
-    if (!email || !password) {
-      Alert.alert("Error", "Please enter both email and password");
-      return;
-    }
-
-    try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-
-      if (error) throw error;
-      Alert.alert("Success", "Check your email for the confirmation link");
-    } catch (error: any) {
-      Alert.alert("Error signing up", error.message);
-    }
-  };
-
-  const handleSignOut = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-    } catch (error: any) {
-      Alert.alert("Error signing out", error.message);
-    }
-  };
+  }, [games, selectedGame]);
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <Text>Loading...</Text>
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#0000ff" />
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      {session ? (
-        <View style={styles.authContainer}>
-          <Text style={styles.title}>Welcome!</Text>
-          <Text style={styles.subtitle}>You are signed in as:</Text>
-          <Text style={styles.email}>{session.user.email}</Text>
-          <TouchableOpacity style={styles.button} onPress={handleSignOut}>
-            <Text style={styles.buttonText}>Sign Out</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <View style={styles.authContainer}>
-          <Text style={styles.title}>Gembira Store</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Email"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
-          <View style={styles.buttonContainer}>
-            <TouchableOpacity style={styles.button} onPress={handleSignIn}>
-              <Text style={styles.buttonText}>Sign In</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.button} onPress={handleSignUp}>
-              <Text style={styles.buttonText}>Sign Up</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+    <SafeAreaView style={styles.container}>
+      <StatusBar style="auto" />
+
+      {/* Header with logo */}
+      {settings?.logoUrl && (
+        <Image
+          source={{ uri: settings.logoUrl }}
+          style={[
+            styles.logo,
+            {
+              borderRadius: 25,
+              overflow: "hidden",
+              width: 50,
+              height: 50,
+              alignSelf: "center",
+              marginBottom: 10,
+            },
+          ]}
+          contentFit="cover"
+        />
       )}
-    </View>
+
+      {/* Banner if available */}
+      <View style={[styles.bannerContainer, { paddingHorizontal: 10 }]}>
+        <Image
+          source={require("../assets/images/g1s_banner.jpg")}
+          style={styles.banner}
+          contentFit="cover"
+        />
+      </View>
+
+      {/* Games Grid */}
+      <View>
+        <FlatList
+          data={games}
+          renderItem={({ item }) => (
+            <GameCard game={item} onPress={() => setSelectedGame(item)} />
+          )}
+          keyExtractor={(item) => item.id}
+          horizontal
+          contentContainerStyle={styles.gameList}
+          showsHorizontalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>No games available</Text>
+            </View>
+          }
+        />
+      </View>
+
+      {/* Selected Game Details */}
+      <View style={{ flex: 1, borderWidth: 1, borderColor: "#4567b7", margin: 5, padding: 5, borderRadius: 12 }}>
+        <FlatList
+          data={gameVariants}
+          renderItem={({ item }) => <VariantsCard variant={item} />}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{gap:10}}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>No games available</Text>
+            </View>
+          }
+        />
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#fff",
+  },
+  loadingContainer: {
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
-    backgroundColor: "#f5f5f5",
   },
-  authContainer: {
+  loadingText: {
+    fontSize: 18,
+    color: "#000",
+  },
+  header: {
+    height: 60,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  logo: {
+    width: 100,
+    height: 50,
+  },
+  bannerContainer: {
+    height: 170,
+    overflow: "hidden",
+    borderRadius: 12,
+  },
+  banner: {
+    borderRadius: 12,
     width: "100%",
-    maxWidth: 400,
-    backgroundColor: "white",
-    borderRadius: 10,
-    padding: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    height: "100%",
   },
-  title: {
+  sectionTitle: {
     fontSize: 24,
     fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
+    marginHorizontal: 16,
+    marginTop: 16,
   },
-  subtitle: {
-    fontSize: 16,
-    marginBottom: 5,
-    textAlign: "center",
+  gameList: {
+    padding: 12,
+    gap: 16,
   },
-  email: {
-    fontSize: 16,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
+  bottomSection: {
+    padding: 16,
   },
-  input: {
-    height: 50,
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 8,
-    marginBottom: 15,
-    paddingHorizontal: 15,
-    backgroundColor: "#fafafa",
-  },
-  buttonContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  button: {
-    backgroundColor: "#4285F4",
-    borderRadius: 8,
-    height: 50,
+  emptyContainer: {
     justifyContent: "center",
     alignItems: "center",
-    flex: 1,
-    marginHorizontal: 5,
   },
-  buttonText: {
-    color: "white",
-    fontSize: 16,
+  emptyText: {
+    fontSize: 18,
+    color: "#000",
+  },
+  selectedGameContainer: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    padding: 8,
+  },
+  selectedGameText: {
+    fontSize: 24,
     fontWeight: "bold",
+    color: "#fff",
   },
 });
