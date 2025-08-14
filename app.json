@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "gembira_store_mobile",
+    "name": "Gembira Store",
     "slug": "gembira_store_mobile",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "gembirastoremobile",
@@ -17,11 +17,8 @@
         "backgroundColor": "#FFFFFF"
       },
       "edgeToEdgeEnabled": true,
-      "navigationBarColor": "#000000",
-      "softwareNavigationBarColor": "#000000",
-      "navigationBarHidden": true,
       "package": "com.gembirastore.gembira_store_mobile",
-      "versionCode": 1
+      "versionCode": 2
     },
     "web": {
       "bundler": "metro",

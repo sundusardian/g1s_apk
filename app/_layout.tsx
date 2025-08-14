@@ -1,4 +1,3 @@
-import * as NavigationBar from "expo-navigation-bar";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -57,7 +56,6 @@ function RootLayoutContent({
   const onLayoutRootView = useCallback(async () => {
     if (appIsReady) {
       // This tells the splash screen to hide immediately
-      NavigationBar.setStyle("dark");
       await SplashScreen.hideAsync();
     }
   }, [appIsReady]);
